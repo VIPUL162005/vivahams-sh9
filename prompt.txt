@@ -1,0 +1,800 @@
+Build a complete Indian royal wedding invitation website — a single-page 
+scrollable mobile-first web app. This is a luxury digital wedding invitation 
+with deep emerald green and gold aesthetic inspired by Mughal architecture.
+
+=============================================================================
+TECH STACK
+=============================================================================
+- React + Vite
+- Tailwind CSS (for utilities only)
+- Framer Motion (animations)
+- Google Fonts: Cinzel Decorative, Cinzel, Cormorant Garamond, IM Fell English
+- No UI component libraries
+- No icon libraries — all icons are hand-crafted SVG paths
+
+=============================================================================
+DESIGN SYSTEM — STRICT
+=============================================================================
+CSS Variables (define in index.css):
+  --emerald-darkest: #060f0a
+  --emerald-dark:    #0a1a10
+  --emerald-mid:     #0d2018
+  --emerald-light:   #1e3d28
+  --gold:            #c9a84c
+  --gold-light:      #f0d080
+  --gold-dim:        #8B6914
+  --gold-glow:       rgba(201, 168, 76, 0.3)
+  --cream:           #f5e6c8
+  --cream-dim:       rgba(245, 230, 200, 0.7)
+
+Background (apply globally to html and body):
+  background-color: #0a1a10;
+  background-image: 
+    radial-gradient(ellipse 80% 60% at 50% 40%, #1e3d28 0%, #060f0a 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(201,168,76,0.04) 0px,
+      rgba(201,168,76,0.04) 1px,
+      transparent 1px,
+      transparent 10px
+    );
+
+Gold border style (reusable class .gold-border):
+  border: 1px solid rgba(201, 168, 76, 0.4);
+  box-shadow: 0 0 20px rgba(201,168,76,0.15), 
+              inset 0 0 20px rgba(201,168,76,0.05);
+
+Gold text glow (reusable class .gold-text):
+  color: #c9a84c;
+  text-shadow: 0 0 20px rgba(201,168,76,0.5);
+
+Typography scale:
+  - Couple names:     Cinzel Decorative, 48px, gold, letter-spacing 0.08em
+  - Section headings: Cinzel, 24px, gold, letter-spacing 0.15em, uppercase
+  - Body text:        Cormorant Garamond, 18px, cream, line-height 1.6
+  - Italic quotes:    IM Fell English italic, 20px, cream-dim
+  - Small labels:     Cinzel, 11px, gold-dim, letter-spacing 0.2em, uppercase
+
+=============================================================================
+MUGHAL ARCH COMPONENT
+=============================================================================
+Create MughalArch as a reusable SVG component.
+Used as the frame for every section including cover and home.
+
+Structure:
+  - Pointed horseshoe arch at the top — authentic Mughal style
+  - Not a simple semicircle — must have the slight inward cusped curve
+    of Mughal architecture with decorative detailing on the inner arch line
+  - Double border: outer gold line + inner gold line with a visible gap
+  - Corner flourish ornaments at the bottom left and right base of arch
+  - Subtle inner glow: box-shadow inset gold at low opacity
+  - The arch is the container for ALL section content
+  - Max-width: 390px, centered horizontally on any screen size
+  - Full viewport height per section
+  - The arch border itself NEVER moves or animates
+  - Only the content inside the arch changes between sections
+
+=============================================================================
+DECORATIVE SVG COMPONENTS
+=============================================================================
+All built as React SVG components. No images, no icon libraries.
+
+1. HangingGarland
+   - Horizontal gold line across full arch width
+   - Teardrop and oval petal shapes hanging from the line
+   - Alternating gold and muted rose/orange colors at low opacity
+   - Small circular bell shapes at the end of select strands
+   - Subtle sway: each strand sways with offset animation-delay
+     creating an organic left-to-right wave effect
+   - Used at top of every section
+
+2. LotusFlower
+   - Layered petals, gold stroke, very low opacity pink fill
+   - Prop: size — sm (24px), md (48px), lg (80px)
+   - Used as section dividers, menu ornaments, and content accents
+
+3. HangingBell
+   - Classic Indian temple bell shape, entirely SVG
+   - Gold stroke and partial fill
+   - Visible clapper dot at bottom interior
+   - Hanging cord at top connecting to arch frame
+   - Idle animation:
+       @keyframes bellSwing {
+         0%, 100% { transform: rotate(-10deg); 
+                    transform-origin: top center; }
+         50%       { transform: rotate(10deg);  
+                    transform-origin: top center; }
+       }
+       duration: 3s, infinite, ease-in-out
+   - On click: 3 rapid swings at 0.15s each via Framer Motion,
+     then menu opens
+   - Hover: filter drop-shadow gold glow
+   - This is the ONLY menu trigger on the entire site
+   - Never appears on the cover splash screen
+
+4. GoldDivider
+   - Horizontal line with small diamond ornament at center
+   - Pattern: line -- diamond -- line
+   - Color: gold at 60% opacity
+   - Used between content blocks
+
+5. CornerOrnament
+   - Floral scroll corner flourish, entirely SVG
+   - Prop: position — topLeft, topRight, bottomLeft, bottomRight
+   - Rotated appropriately per position
+   - Used at all 4 corners of arch and content cards
+
+6. DiamondGrid
+   - Repeating tiny diamond outline pattern on transparent background
+   - Gold stroke at 8% opacity
+   - Used as background fill in Venue map placeholder
+
+7. OrnamentalIcon
+   - Prop: type — home, invitation, story, events, gallery, rsvp,
+                   venue, dresscode, wishes, gifts, countdown, 
+                   contact, share
+   - Each is a distinct hand-crafted SVG icon
+   - Style: thin gold stroke, no fill, ornamental line art
+   - Size: 24px x 24px
+   - Used in menu list and section headers
+   - No emoji, no icon library — all real SVG paths
+
+=============================================================================
+APP STRUCTURE — CRITICAL
+=============================================================================
+App.jsx manages two states:
+
+  const [coverDismissed, setCoverDismissed] = useState(false)
+
+  Return:
+    <div className="app-root">
+      {!coverDismissed && (
+        <CoverScreen onEnter={() => setCoverDismissed(true)} />
+      )}
+      <MainApp visible={coverDismissed} />
+    </div>
+
+CoverScreen:
+  - Renders on top of everything at full viewport
+  - Slides up and out on onEnter call (y: 0 to -100vh, 600ms)
+  - After animation completes: unmounts from DOM
+  - MainApp is already mounted underneath but hidden
+
+MainApp:
+  - Contains sections 01 through 14 in a scrollable container
+  - Bell renders from section 01 HOME onwards
+  - Fades in when cover is dismissed
+
+=============================================================================
+SECTION 00 — COVER / SPLASH SCREEN
+=============================================================================
+Standalone gate screen. First thing user sees.
+NO bell. NO menu. NO navigation arrows. NO section numbering.
+ONE job: let the user enter the invitation.
+
+Position:
+  - Fixed overlay, z-index: 100
+  - Covers entire viewport
+  - Sits above MainApp
+
+Layout inside MughalArch:
+
+  HangingGarland at top with small diya lamp SVGs on left and right sides
+
+  "TOGETHER WITH THEIR FAMILIES"
+  Cinzel, 10px, cream-dim, letter-spacing 0.3em, uppercase
+
+  Groom name  — Cinzel Decorative, 56px, gold-light
+  "and"       — Cormorant Garamond italic, 28px, cream-dim
+  Bride name  — Cinzel Decorative, 56px, gold-light
+
+  "INVITE YOU TO CELEBRATE THEIR WEDDING"
+  Cinzel, 10px, cream-dim, letter-spacing 0.25em
+
+  "DEC  |  20  |  2025" — Cinzel, 18px, gold, pipe separators
+  "SATURDAY"            — Cinzel, 11px, cream-dim
+
+  Ganesha image centered — src="/assets/ganesha.png"
+  If missing: LotusFlower size="lg" as gold placeholder
+  4 small LotusFlower SVGs arranged around Ganesha at top, bottom, left, right
+
+  GoldDivider
+
+  "SWIPE UP TO BEGIN"
+  Cinzel, 10px, cream-dim, letter-spacing 0.2em
+
+  Chevron arrow pointing up — gold SVG, bouncing animation
+  translateY: 0 to -8px loop, duration 1.5s, ease-in-out
+
+Interaction:
+  - Tap anywhere on cover OR click chevron arrow
+  - Triggers onEnter callback
+  - Cover animates: y 0 to -100vh, duration 600ms,
+    easing cubic-bezier(0.4, 0, 0.2, 1)
+  - Then unmounts
+
+Entry animations on cover load (Framer Motion):
+  "Together with their families" — fade in, delay 200ms
+  Couple names                   — fade in + y 20 to 0, delay 400ms
+  Ganesha                        — fade in + scale 0.95 to 1.0, delay 600ms
+  Date block                     — fade in, delay 800ms
+  Swipe text and arrow           — fade in, delay 1000ms
+  Arrow bounce                   — starts after delay 1200ms
+
+=============================================================================
+SECTION 01 — HOME
+=============================================================================
+First section inside MainApp. Visible after cover is dismissed.
+This is where the bell appears for the first time.
+This is where the interactive experience begins.
+
+HangingGarland at top with diya lamp SVGs on sides
+HangingBell at top center — active, swinging, menu trigger
+CornerOrnament at all 4 corners
+
+"TOGETHER WITH THEIR FAMILIES" — Cinzel, 10px, cream-dim
+Groom name  — Cinzel Decorative, 52px, gold-light
+"and"       — Cormorant Garamond italic, 26px, cream-dim
+Bride name  — Cinzel Decorative, 52px, gold-light
+"INVITE YOU TO CELEBRATE THEIR WEDDING" — Cinzel, 10px, cream-dim
+
+GoldDivider
+
+"DEC  |  20  |  2025" — Cinzel, 18px, gold
+"SATURDAY"            — Cinzel, 11px, cream-dim
+
+Ganesha image centered with LotusFlower accents around it
+
+GoldDivider
+
+Venue summary line:
+"THE GRAND PALACE, UDAIPUR"
+Cinzel, 12px, gold-dim, letter-spacing 0.15em
+
+Down chevron arrow at bottom — gold SVG, bouncing, scrolls to section 02
+
+=============================================================================
+BELL SYSTEM — CRITICAL
+=============================================================================
+THE BELL POSITION:
+  - HangingBell at top-center of MughalArch on every section 01 to 14
+  - Physically hanging from the top arch frame
+  - position: absolute, top: -20px, left: 50%, 
+    transform: translateX(-50%)
+  - z-index: 50
+  - Rendered as persistent element, not re-mounted per section
+
+MENU CLOSED STATE:
+  - Bell swings gently — visual invitation to interact
+  - No hamburger, no nav bar, no floating button anywhere
+
+MENU OPEN TRIGGER:
+  - User taps HangingBell
+  - Bell: 3 rapid swings via Framer Motion, 0.15s each
+  - Then simultaneously:
+      Background behind arch dims: rgba(0,0,0,0.7), 
+        backdrop-filter: blur(4px)
+      Current section content: opacity 0, duration 200ms
+      Menu content: slides in from top within arch bounds
+        Framer Motion: initial y -20 opacity 0, 
+                       animate y 0 opacity 1
+        Stagger: 60ms per menu item
+      X close button: appears top-right corner of screen
+
+MENU CONTENT INSIDE ARCH:
+  Top:      LotusFlower size="md", centered
+
+  List rows (each row):
+            OrnamentalIcon (24px, gold) — left side
+            Label — Cinzel, 13px, cream, uppercase, letter-spacing 0.15em
+            Left-aligned, padding-left: 48px
+            Row height: 44px minimum
+            Separator: 1px solid rgba(201,168,76,0.15) between rows
+            Hover: label to gold-light, icon gold drop-shadow
+            Active: scale 0.97
+
+  Menu items in order:
+            HOME
+            INVITATION
+            OUR STORY
+            EVENTS TIMELINE
+            GALLERY
+            RSVP
+            VENUE
+            DRESS CODE
+            WISHES
+            GIFTS
+            COUNTDOWN
+            CONTACT
+            SHARE INVITATION
+
+  Bottom:   LotusFlower size="sm"
+            Ornamental gold horizontal border SVG
+
+MENU CLOSE:
+  - Click X, click backdrop, or click any menu item
+  - Menu content: slides up and fades out, duration 150ms
+  - Section content: fades back in
+  - Bell: returns to idle swing immediately
+  - If menu item clicked: smooth scroll to that section after close
+
+BELL PERSISTENCE:
+  - Bell present on every section 01 through 14
+  - Always the gateway back to menu from any section
+
+=============================================================================
+SECTION 02 — INVITATION
+=============================================================================
+Inside MughalArch.
+
+HangingGarland at top
+CornerOrnament at all 4 corners
+
+"TOGETHER WITH THEIR FAMILIES" — Cinzel, 10px, cream-dim
+Groom name  — Cinzel Decorative, 44px, gold-light
+"and"       — Cormorant Garamond italic, 24px, cream-dim
+Bride name  — Cinzel Decorative, 44px, gold-light
+"INVITE YOU TO CELEBRATE THEIR WEDDING" — Cinzel, 10px, cream-dim
+
+GoldDivider
+
+"DECEMBER"              — Cinzel, 14px, gold
+"20"                    — Cinzel Decorative, 72px, gold-light
+"2025"                  — Cinzel, 18px, gold
+"SATURDAY · 6:00 PM ONWARDS" — Cinzel, 11px, cream-dim
+
+GoldDivider
+
+Ganesha image small, centered
+HangingGarland inverted at bottom
+
+=============================================================================
+SECTION 03 — OUR STORY
+=============================================================================
+Heading: "OUR STORY"
+GoldDivider
+
+Couple photo:
+  Circular frame, 200px diameter
+  Border: 3 concentric gold circles with gaps
+  Outermost ring has small radiating points like a mandala detail
+  src="/assets/couple.jpg"
+  If missing: SVG silhouette of two people facing each other
+  Framer Motion: fade in + scale 0.9 to 1.0 on scroll enter
+
+GoldDivider
+
+Quote:
+  "Every love story is beautiful,"
+  "but ours is my favorite."
+  IM Fell English italic, 20px, cream-dim, centered, max-width: 280px
+
+Heart SVG icon below quote, gold stroke, subtle pulse animation
+
+=============================================================================
+SECTION 04 — EVENT DETAILS
+=============================================================================
+Heading: "EVENT DETAILS"
+
+Interlocked rings SVG (wedding rings), gold stroke, centered, 48px
+
+"We are delighted to invite you to our wedding celebration."
+Cormorant Garamond, 18px, cream-dim, centered
+
+GoldDivider
+
+"DECEMBER"     — Cinzel, 14px, gold
+"20"           — Cinzel Decorative, 64px, gold-light
+"2025"         — Cinzel, 18px, gold
+"SATURDAY · 6:00 PM ONWARDS" — Cinzel, 11px, cream-dim
+
+=============================================================================
+SECTION 05 — EVENTS TIMELINE
+=============================================================================
+Heading: "EVENTS TIMELINE"
+
+Vertical timeline:
+  Continuous gold vertical line down the center
+  Each event row on this line
+
+Each row:
+  Left:   Time label — Cinzel, 13px, gold
+  Center: Gold filled circle dot on the vertical line
+          OrnamentalIcon for event type beside dot
+  Right:  Event name — Cinzel, 13px, cream, uppercase
+
+Events:
+  6:00 PM   — WELCOME DRINKS
+  7:00 PM   — RING CEREMONY
+  8:00 PM   — WEDDING CEREMONY
+  9:30 PM   — DINNER AND TOASTS
+  11:00 PM  — DANCE AND CELEBRATION
+
+Scroll animation: each row fades and slides in, 80ms stagger
+
+=============================================================================
+SECTION 06 — GALLERY
+=============================================================================
+Heading: "GALLERY"
+
+2 columns, 3 rows photo grid:
+  src="/assets/gallery-1.jpg" through "/assets/gallery-6.jpg"
+  If missing: gold gradient placeholder div with LotusFlower SVG centered
+  Border-radius: 4px
+  Border: 1px solid rgba(201,168,76,0.3)
+  Hover: scale 1.03, brightness 110%, gold box-shadow
+  Transition: 250ms cubic-bezier(0.4, 0, 0.2, 1)
+
+GoldDivider
+
+"VIEW ALL PHOTOS" button:
+  Outlined: transparent background, 1px gold border, gold text
+  Cinzel, 12px, letter-spacing 0.2em
+  Hover: background gold, color emerald-dark
+
+=============================================================================
+SECTION 07 — RSVP
+=============================================================================
+Heading: "KINDLY RSVP"
+
+"Please confirm your presence by 20 November 2025"
+Cormorant Garamond, 16px, cream-dim
+
+Form (no HTML form tag — use div and onClick handlers):
+
+  Input fields with left SVG icons:
+    Your Name        — person SVG icon
+    Email Address    — envelope SVG icon
+    Number of Guests — group SVG icon
+
+  Custom radio buttons (gold styled):
+    "Will Attend"  and  "Unable to Attend"
+    Selected: gold filled circle inside outer ring
+
+  Textarea:
+    Placeholder: "Your Message (Optional)"
+    Min-height: 120px
+
+  All inputs and textarea:
+    background: rgba(0,0,0,0.3)
+    border: 1px solid var(--gold-dim)
+    border-radius: 2px
+    color: var(--cream)
+    font-family: Cormorant Garamond, 16px
+    padding: 12px 16px
+    Focus: border-color gold-light, box-shadow 0 0 12px gold-glow
+
+  Submit button:
+    Full width
+    Background: linear-gradient(135deg, #c9a84c, #f0d080)
+    Color: var(--emerald-darkest)
+    Text: "SUBMIT RSVP"
+    Cinzel, 13px, letter-spacing 0.2em
+    Hover: brightness 110%, scale 1.01
+    Active: scale 0.99
+
+=============================================================================
+SECTION 08 — VENUE
+=============================================================================
+Heading: "VENUE"
+
+Location pin SVG, gold, centered, custom path (not icon library)
+
+"THE GRAND PALACE"
+Cinzel, 22px, gold, letter-spacing 0.15em
+
+"Udaipur, Rajasthan, India"
+Cormorant Garamond, 16px, cream-dim
+
+GoldDivider
+
+Map placeholder:
+  Height: 200px
+  Background: DiamondGrid component
+  Border: 1px solid rgba(201,168,76,0.4)
+  Gold location pin SVG centered
+  No real map embed — placeholder only
+
+GoldDivider
+
+"GET DIRECTIONS" button:
+  Outlined, gold border and text
+  Cinzel, 12px, letter-spacing 0.2em
+  Hover: gold fill, dark text
+
+=============================================================================
+SECTION 09 — DRESS CODE
+=============================================================================
+Heading: "DRESS CODE"
+
+Two SVGs side by side:
+  Suit/tuxedo outline SVG — left
+  Dress outline SVG       — right
+  Both gold stroke, no fill, 48px
+
+GoldDivider
+
+"COCKTAIL / FESTIVE"
+Cinzel, 20px, gold, letter-spacing 0.15em
+
+"Wear your best and celebrate with us!"
+Cormorant Garamond italic, 18px, cream
+
+"We love colors, but please avoid white."
+Cormorant Garamond, 16px, cream-dim
+
+=============================================================================
+SECTION 10 — WISHES
+=============================================================================
+Heading: "LEAVE YOUR WISHES"
+
+Envelope SVG, gold, 64px, ornate style with decorative seal
+
+"Share your blessings and beautiful wishes with us."
+Cormorant Garamond, 16px, cream-dim
+
+Textarea:
+  Placeholder: "Write your wishes here..."
+  Same input styling as RSVP section
+  Min-height: 120px
+
+"SEND WISH" button:
+  Full width, gold gradient, dark text
+  Same style as RSVP submit
+
+=============================================================================
+SECTION 11 — GIFTS
+=============================================================================
+Heading: "GIFTS"
+
+Gift box SVG, gold stroke, ornate ribbon detail, 64px
+
+"Your presence is the best gift we could ask for."
+Cormorant Garamond italic, 18px, cream
+
+"If you wish to bless us with a gift, a contribution to our 
+honeymoon fund would mean the world."
+Cormorant Garamond, 16px, cream-dim
+
+"CONTRIBUTE" button:
+  Outlined, gold border and text
+  Cinzel, 12px, letter-spacing 0.2em
+  Hover: gold fill, dark text
+
+=============================================================================
+SECTION 12 — COUNTDOWN
+=============================================================================
+Heading: "COUNTDOWN"
+
+"We cannot wait to celebrate with you!"
+Cormorant Garamond, 18px, cream-dim
+
+Countdown — 4 columns:
+  Each column:
+    Number: Cinzel Decorative, 64px, gold-light
+    Label:  Cinzel, 10px, gold-dim, letter-spacing 0.2em, uppercase
+
+  Columns: DAYS   HOURS   MINS   SECS
+  Vertical separators between columns: 1px gold at 30% opacity
+
+Logic:
+  Target: December 20, 2025 18:00:00 local time
+  useCountdown hook, setInterval at 1000ms
+  Number change animation: translateY -100% exit, translateY 0 enter
+  Duration: 200ms, easing cubic-bezier(0.4, 0, 0.2, 1)
+
+Ganesha image below countdown, small, centered
+
+=============================================================================
+SECTION 13 — CONTACT
+=============================================================================
+Heading: "CONTACT US"
+
+"For any queries, feel free to reach out to us."
+Cormorant Garamond, 16px, cream-dim
+
+Contact rows:
+  Left:  OrnamentalIcon (phone, envelope, camera — custom SVG)
+  Right: Contact text, Cormorant Garamond, 16px, cream
+  Bottom border: 1px solid rgba(201,168,76,0.2) per row
+  Hover: text to gold-light, icon gold glow
+
+Items:
+  Phone SVG    +91 98765 43210
+  Phone SVG    +91 91234 56789
+  Envelope SVG hello@arjunwedspriya.com
+  Camera SVG   @arjunwedspriya
+
+=============================================================================
+SECTION 14 — SHARE INVITATION
+=============================================================================
+Heading: "SHARE INVITATION"
+
+Paper plane SVG, gold stroke, 64px
+
+"Share our special day with your loved ones."
+Cormorant Garamond, 16px, cream-dim
+
+Social buttons row (3 circular buttons, centered):
+  Each: 52px diameter, transparent, 1px gold border
+  SVG icons: WhatsApp, Instagram, Facebook — simple recognizable SVG paths
+  Gold stroke, no fill
+  Hover: background gold, icon color dark
+
+GoldDivider
+
+"COPY LINK" button:
+  Full width, outlined, gold border and text
+  Cinzel, 12px, letter-spacing 0.2em
+  On click: copies window.location.href to clipboard
+  Text changes to "COPIED" for 2000ms then resets to "COPY LINK"
+
+=============================================================================
+SCROLL AND NAVIGATION
+=============================================================================
+- Each section: min-height 100vh
+- html: scroll-behavior smooth
+- Down chevron at bottom of each section 01 through 13:
+    Gold SVG, bouncing translateY loop, 1.5s ease-in-out
+    Click: scrolls to next section
+- Up chevron at top of sections 02 through 14:
+    Gold SVG
+    Click: scrolls to previous section
+- Framer Motion whileInView on every section:
+    opacity 0 to 1, y 30 to 0, duration 0.6s
+    viewport: once true, amount 0.2
+
+=============================================================================
+ANIMATION SPECIFICATIONS
+=============================================================================
+Easing curves:
+  Entrance:    cubic-bezier(0.34, 1.56, 0.64, 1)
+  Interaction: cubic-bezier(0.4, 0, 0.2, 1)
+  Exit:        cubic-bezier(0.4, 0, 1, 1)
+
+Duration scale:
+  instant: 80ms
+  fast:    150ms
+  normal:  250ms
+  slow:    400ms
+
+Stagger: 60ms between child elements maximum
+
+Prefers reduced motion:
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+=============================================================================
+FILE STRUCTURE
+=============================================================================
+wedding-invitation/
+├── public/
+│   └── assets/
+│       ├── ganesha.png
+│       ├── couple.jpg
+│       ├── gallery-1.jpg
+│       ├── gallery-2.jpg
+│       ├── gallery-3.jpg
+│       ├── gallery-4.jpg
+│       ├── gallery-5.jpg
+│       └── gallery-6.jpg
+├── src/
+│   ├── components/
+│   │   ├── svgs/
+│   │   │   ├── MughalArch.jsx
+│   │   │   ├── HangingGarland.jsx
+│   │   │   ├── LotusFlower.jsx
+│   │   │   ├── HangingBell.jsx
+│   │   │   ├── GoldDivider.jsx
+│   │   │   ├── CornerOrnament.jsx
+│   │   │   ├── DiamondGrid.jsx
+│   │   │   └── OrnamentalIcon.jsx
+│   │   ├── sections/
+│   │   │   ├── Cover.jsx
+│   │   │   ├── Home.jsx
+│   │   │   ├── Invitation.jsx
+│   │   │   ├── OurStory.jsx
+│   │   │   ├── EventDetails.jsx
+│   │   │   ├── EventsTimeline.jsx
+│   │   │   ├── Gallery.jsx
+│   │   │   ├── RSVP.jsx
+│   │   │   ├── Venue.jsx
+│   │   │   ├── DressCode.jsx
+│   │   │   ├── Wishes.jsx
+│   │   │   ├── Gifts.jsx
+│   │   │   ├── Countdown.jsx
+│   │   │   ├── Contact.jsx
+│   │   │   └── ShareInvitation.jsx
+│   │   └── MenuOverlay.jsx
+│   ├── hooks/
+│   │   ├── useCountdown.js
+│   │   └── useScrollSection.js
+│   ├── styles/
+│   │   └── globals.css
+│   ├── App.jsx
+│   └── main.jsx
+├── index.html
+├── vite.config.js
+├── tailwind.config.js
+└── package.json
+
+=============================================================================
+PLACEHOLDER HANDLING
+=============================================================================
+For every image asset:
+  Use onError handler on every img tag
+  If image fails or is missing:
+    Styled div, identical dimensions
+    Background: linear-gradient(135deg, var(--emerald-mid), var(--emerald-dark))
+    Border: 1px solid rgba(201,168,76,0.3)
+    Centered: LotusFlower SVG in gold
+    For couple photo: SVG silhouette of two people facing each other
+  Never show broken image icon under any circumstance
+
+=============================================================================
+WEDDING CONFIG (top of App.jsx — all sections import this)
+=============================================================================
+export const WEDDING_CONFIG = {
+  groom:        "ARJUN",
+  bride:        "PRIYA",
+  date:         "2025-12-20T18:00:00",
+  dateDisplay:  "December 20, 2025",
+  dateDay:      "20",
+  dateMonth:    "DECEMBER",
+  dateYear:     "2025",
+  day:          "Saturday",
+  time:         "6:00 PM Onwards",
+  venue:        "The Grand Palace",
+  location:     "Udaipur, Rajasthan, India",
+  rsvpDeadline: "November 20, 2025",
+  contact: {
+    phone1:    "+91 98765 43210",
+    phone2:    "+91 91234 56789",
+    email:     "hello@arjunwedspriya.com",
+    instagram: "@arjunwedspriya"
+  },
+  dressCode:    "Cocktail / Festive"
+}
+
+No hardcoded names, dates, or contact details in any component.
+Every piece of text must reference WEDDING_CONFIG.
+
+=============================================================================
+QUALITY REQUIREMENTS
+=============================================================================
+- Mobile-first: designed for 390px width, centered on desktop
+- Minimum 4.5:1 contrast ratio on all text
+- No horizontal scroll at any viewport width
+- All interactive elements: hover, focus, active, disabled states
+- All inputs: focus-visible gold glow outline
+- Animations use transform and opacity only — never layout properties
+- Console error-free on initial load
+- All 15 screens reachable (cover plus 14 sections)
+- Zero emoji characters anywhere in the codebase
+- All icons are hand-crafted SVG paths — no icon library imports
+- No hardcoded content — everything from WEDDING_CONFIG
+
+=============================================================================
+BUILD ORDER FOR CLAUDE CODE
+=============================================================================
+Step 1:  npm create vite@latest wedding-invitation -- --template react
+Step 2:  npm install framer-motion
+Step 3:  Configure Tailwind CSS
+Step 4:  Add Google Fonts to index.html
+         Cinzel Decorative, Cinzel, Cormorant Garamond, IM Fell English
+Step 5:  Define all CSS variables in globals.css
+Step 6:  Build all SVG components in src/components/svgs/ first
+         MughalArch, HangingGarland, LotusFlower, HangingBell,
+         GoldDivider, CornerOrnament, DiamondGrid, OrnamentalIcon
+Step 7:  Build MenuOverlay component
+Step 8:  Build CoverScreen (section 00)
+Step 9:  Build Home (section 01)
+Step 10: Build remaining sections 02 through 14 in order
+Step 11: Wire everything in App.jsx with coverDismissed state
+Step 12: Add useCountdown and useScrollSection hooks
+Step 13: Test all placeholder fallbacks
+Step 14: Verify zero console errors on load

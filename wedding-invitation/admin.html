@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RSVP Admin — Vivahams</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      color-scheme: dark;
+      --gold:    #e8c870;
+      --gold-dim: rgba(232,200,112,0.55);
+      --gold-border: rgba(232,200,112,0.22);
+      --bg:      #060e09;
+      --bg-card: #0c1a10;
+      --bg-row:  #0f1f13;
+      --text:    #f5ead8;
+      --text-dim: rgba(245,234,216,0.55);
+      --red:     rgba(220,80,80,0.85);
+      --green:   rgba(80,200,120,0.9);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 32px;
+      border-bottom: 1px solid var(--gold-border);
+      background: var(--bg-card);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo {
+      font-family: 'Georgia', serif;
+      font-size: 18px;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .logo span { color: var(--text-dim); font-size: 11px; display: block; letter-spacing: 0.3em; margin-top: 2px; }
+
+    /* ── Auth panel ── */
+    #auth-panel {
+      max-width: 480px;
+      margin: 80px auto;
+      padding: 40px 36px;
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      border-radius: 12px;
+    }
+    #auth-panel h2 {
+      font-family: 'Georgia', serif;
+      font-size: 20px;
+      color: var(--gold);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    label { font-size: 11px; letter-spacing: 0.24em; color: var(--gold-dim); text-transform: uppercase; }
+    input, select {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--gold-border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: rgba(232,200,112,0.55); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      background: rgba(232,200,112,0.12);
+      border: 1px solid rgba(232,200,112,0.55);
+      border-radius: 6px;
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover { background: rgba(232,200,112,0.2); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #auth-error { color: var(--red); font-size: 12px; margin-top: 12px; text-align: center; min-height: 18px; }
+
+    /* ── Main ── */
+    #main { display: none; padding: 32px; max-width: 1200px; margin: 0 auto; }
+
+    /* ── Top bar ── */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .top-bar h1 {
+      font-family: 'Georgia', serif;
+      font-size: 22px;
+      color: var(--gold);
+      letter-spacing: 0.14em;
+    }
+    .top-bar h1 span { color: var(--text-dim); font-size: 13px; letter-spacing: 0.2em; display: block; margin-top: 2px; }
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn-outline {
+      padding: 8px 18px;
+      background: transparent;
+      border: 1px solid var(--gold-border);
+      border-radius: 20px;
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+    /* ── Stats ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      border-radius: 10px;
+      padding: 20px 22px;
+    }
+    .stat-card .value {
+      font-family: 'Georgia', serif;
+      font-size: 36px;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stat-card .label {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar input { flex: 1; min-width: 200px; }
+    .filter-bar select { min-width: 160px; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      border-radius: 10px;
+      overflow: hidden;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    thead tr { background: rgba(232,200,112,0.07); }
+    th {
+      padding: 12px 16px;
+      font-size: 9px;
+      letter-spacing: 0.28em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--gold-border);
+    }
+    tbody tr {
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(232,200,112,0.04); }
+    td {
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    td.dim { color: var(--text-dim); font-size: 12px; }
+    td.message { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim); font-style: italic; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-yes { background: rgba(80,200,120,0.12); color: var(--green); border: 1px solid rgba(80,200,120,0.25); }
+    .badge-no  { background: rgba(180,100,100,0.1); color: rgba(220,130,130,0.9); border: 1px solid rgba(180,100,100,0.2); }
+
+    .btn-delete {
+      background: transparent;
+      border: 1px solid rgba(220,80,80,0.25);
+      border-radius: 4px;
+      color: rgba(220,100,100,0.6);
+      font-size: 11px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.1em;
+    }
+    .btn-delete:hover { border-color: rgba(220,80,80,0.6); color: var(--red); background: rgba(220,80,80,0.07); }
+
+    /* ── Empty / loading ── */
+    .state-msg {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text-dim);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+    }
+    .spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 2px solid rgba(232,200,112,0.2);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Confirm modal ── */
+    .overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(6,14,9,0.85);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 380px;
+      width: 90%;
+      text-align: center;
+    }
+    .modal h3 { font-family: 'Georgia', serif; color: var(--gold); font-size: 16px; letter-spacing: 0.1em; margin-bottom: 12px; }
+    .modal p { color: var(--text-dim); font-size: 13px; line-height: 1.7; margin-bottom: 24px; }
+    .modal-actions { display: flex; gap: 12px; justify-content: center; }
+    .btn-danger {
+      padding: 9px 22px;
+      background: rgba(220,80,80,0.12);
+      border: 1px solid rgba(220,80,80,0.4);
+      border-radius: 6px;
+      color: var(--red);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      padding: 9px 22px;
+      background: transparent;
+      border: 1px solid var(--gold-border);
+      border-radius: 6px;
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .sign-out-btn {
+      padding: 6px 16px;
+      background: transparent;
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      color: var(--text-dim);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      #main { padding: 20px 16px; }
+      header { padding: 14px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      Vivahams
+      <span>RSVP Admin</span>
+    </div>
+    <button class="sign-out-btn" id="sign-out-btn" style="display:none" onclick="signOut()">Sign Out</button>
+  </header>
+
+  <!-- ── Auth panel ─────────────────────────────── -->
+  <div id="auth-panel">
+    <h2>Sign In</h2>
+    <div class="field">
+      <label for="input-wedding-id">Wedding ID</label>
+      <input id="input-wedding-id" type="text" placeholder="e.g. sh" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="input-token">Admin Token</label>
+      <input id="input-token" type="password" placeholder="Your admin token" autocomplete="current-password" />
+    </div>
+    <button class="btn-primary" id="sign-in-btn" onclick="signIn()">View RSVPs</button>
+    <div id="auth-error"></div>
+    <div style="margin-top:20px;text-align:center">
+      <button onclick="loadDemo()" style="background:transparent;border:none;color:var(--text-dim);font-size:11px;letter-spacing:0.18em;cursor:pointer;text-decoration:underline;text-underline-offset:3px">
+        Preview with demo data →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Main dashboard ─────────────────────────── -->
+  <div id="main">
+    <div class="top-bar">
+      <h1 id="dashboard-title">
+        RSVPs
+        <span id="dashboard-subtitle"></span>
+      </h1>
+      <div class="top-actions">
+        <button class="btn-outline" onclick="loadRsvps()">↻ Refresh</button>
+        <button class="btn-outline" id="export-btn" onclick="exportCsv()">↓ Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-card"><div class="value" id="stat-total">—</div><div class="label">Total Responses</div></div>
+      <div class="stat-card"><div class="value" id="stat-attending" style="color:var(--green)">—</div><div class="label">Attending</div></div>
+      <div class="stat-card"><div class="value" id="stat-declined" style="color:rgba(220,130,130,0.9)">—</div><div class="label">Declined</div></div>
+      <div class="stat-card"><div class="value" id="stat-guests">—</div><div class="label">Total Guests</div></div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <input type="text" id="search-input" placeholder="Search name, phone, email…" oninput="renderTable()"/>
+      <select id="filter-attending" onchange="renderTable()">
+        <option value="">All Responses</option>
+        <option value="true">Attending Only</option>
+        <option value="false">Declined Only</option>
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+      <div id="table-state" class="state-msg">
+        <div class="spinner"></div><br>Loading…
+      </div>
+      <table id="rsvp-table" style="display:none">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Attending</th>
+            <th>Guests</th>
+            <th>Message</th>
+            <th>Submitted</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rsvp-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Delete confirm modal ───────────────────── -->
+  <div class="overlay" id="delete-overlay">
+    <div class="modal">
+      <h3>Delete Response</h3>
+      <p id="delete-msg">Are you sure you want to remove this RSVP?<br/>This cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn-danger" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const API_BASE = 'https://api.vivahams.com'
+
+  let weddingId   = ''
+  let adminToken  = ''
+  let allRsvps    = []
+  let pendingDeleteId = null
+
+  // ── Allow Enter key on auth fields
+  document.getElementById('input-wedding-id').addEventListener('keydown', e => { if (e.key === 'Enter') signIn() })
+  document.getElementById('input-token').addEventListener('keydown', e => { if (e.key === 'Enter') signIn() })
+
+  async function signIn() {
+    const id    = document.getElementById('input-wedding-id').value.trim().toLowerCase()
+    const token = document.getElementById('input-token').value.trim()
+    const errEl = document.getElementById('auth-error')
+    const btn   = document.getElementById('sign-in-btn')
+
+    errEl.textContent = ''
+    if (!id || !token) { errEl.textContent = 'Please fill in both fields.'; return }
+
+    btn.disabled = true
+    btn.textContent = 'Connecting…'
+
+    try {
+      const res = await fetch(`${API_BASE}/rsvp/${encodeURIComponent(id)}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000),
+      })
+      if (res.status === 401 || res.status === 403) { throw new Error('Invalid token or wedding ID.') }
+      if (!res.ok) { throw new Error(`Server error (${res.status})`) }
+
+      const data = await res.json()
+      weddingId  = id
+      adminToken = token
+      allRsvps   = data
+
+      document.getElementById('auth-panel').style.display = 'none'
+      document.getElementById('main').style.display = 'block'
+      document.getElementById('sign-out-btn').style.display = ''
+      document.getElementById('dashboard-title').childNodes[0].textContent = `${id.toUpperCase()} RSVPs`
+      document.getElementById('dashboard-subtitle').textContent = `Logged in as ${id}`
+
+      renderStats()
+      renderTable()
+    } catch (err) {
+      errEl.textContent = err.message || 'Connection failed. Is the server running?'
+    } finally {
+      btn.disabled = false
+      btn.textContent = 'View RSVPs'
+    }
+  }
+
+  async function loadRsvps() {
+    showTableState('<div class="spinner"></div><br>Refreshing…')
+    try {
+      const res = await fetch(`${API_BASE}/rsvp/${encodeURIComponent(weddingId)}`, {
+        headers: { 'Authorization': `Bearer ${adminToken}` },
+        signal: AbortSignal.timeout(10000),
+      })
+      if (!res.ok) throw new Error(`Error ${res.status}`)
+      allRsvps = await res.json()
+      renderStats()
+      renderTable()
+    } catch (err) {
+      showTableState(`Failed to refresh: ${err.message}`)
+    }
+  }
+
+  function renderStats() {
+    const attending = allRsvps.filter(r => r.attending === true)
+    const declined  = allRsvps.filter(r => r.attending === false)
+    const guests    = attending.reduce((sum, r) => sum + (parseInt(r.guests) || 1), 0)
+
+    document.getElementById('stat-total').textContent     = allRsvps.length
+    document.getElementById('stat-attending').textContent = attending.length
+    document.getElementById('stat-declined').textContent  = declined.length
+    document.getElementById('stat-guests').textContent    = guests
+  }
+
+  function renderTable() {
+    const query    = document.getElementById('search-input').value.toLowerCase()
+    const filterAt = document.getElementById('filter-attending').value
+
+    let rows = allRsvps.filter(r => {
+      const matchText = !query ||
+        (r.name  || '').toLowerCase().includes(query) ||
+        (r.phone || '').toLowerCase().includes(query) ||
+        (r.email || '').toLowerCase().includes(query)
+      const matchAtt = filterAt === '' || String(r.attending) === filterAt
+      return matchText && matchAtt
+    })
+
+    if (rows.length === 0) {
+      showTableState('No responses found.')
+      return
+    }
+
+    const tbody = document.getElementById('rsvp-tbody')
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td class="dim">${i + 1}</td>
+        <td><strong>${esc(r.name)}</strong></td>
+        <td class="dim">${esc(r.phone || '—')}</td>
+        <td class="dim">${esc(r.email || '—')}</td>
+        <td>
+          <span class="badge ${r.attending ? 'badge-yes' : 'badge-no'}">
+            ${r.attending ? 'Attending' : 'Declined'}
+          </span>
+        </td>
+        <td class="dim">${r.attending ? esc(r.guests || '1') : '—'}</td>
+        <td class="message" title="${esc(r.message || '')}">${esc(r.message || '—')}</td>
+        <td class="dim">${formatDate(r.submitted_at)}</td>
+        <td>
+          <button class="btn-delete" onclick="openDeleteModal(${r.id}, '${esc(r.name)}')">Delete</button>
+        </td>
+      </tr>
+    `).join('')
+
+    document.getElementById('table-state').style.display = 'none'
+    document.getElementById('rsvp-table').style.display = 'table'
+  }
+
+  function showTableState(html) {
+    document.getElementById('table-state').innerHTML = html
+    document.getElementById('table-state').style.display = 'block'
+    document.getElementById('rsvp-table').style.display = 'none'
+  }
+
+  async function exportCsv() {
+    // In demo mode (or as a fallback) generate CSV directly from in-memory data
+    if (adminToken === 'demo' || allRsvps.length > 0) {
+      const cols = ['id','name','phone','email','attending','guests','message','submitted_at']
+      const escape = v => {
+        if (v == null) return ''
+        const s = String(v)
+        return s.includes(',') || s.includes('"') || s.includes('\n')
+          ? '"' + s.replace(/"/g, '""') + '"'
+          : s
+      }
+      const rows = [
+        cols.join(','),
+        ...allRsvps.map(r => cols.map(c =>
+          c === 'attending' ? (r[c] ? 'Yes' : 'No') : escape(r[c])
+        ).join(','))
+      ].join('\r\n')
+
+      const blob = new Blob([rows], { type: 'text/csv' })
+      const url  = URL.createObjectURL(blob)
+      const a    = document.createElement('a')
+      a.href     = url
+      a.download = `rsvp-${weddingId}-${new Date().toISOString().slice(0,10)}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      return
+    }
+
+    // Live backend export
+    try {
+      const res = await fetch(`${API_BASE}/rsvp/${encodeURIComponent(weddingId)}/export`, {
+        headers: { 'Authorization': `Bearer ${adminToken}` },
+        signal: AbortSignal.timeout(15000),
+      })
+      if (!res.ok) throw new Error(`Server error ${res.status}`)
+      const blob = await res.blob()
+      const url  = URL.createObjectURL(blob)
+      const a    = document.createElement('a')
+      a.href     = url
+      a.download = `rsvp-${weddingId}-${new Date().toISOString().slice(0,10)}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      alert('Export failed: ' + err.message)
+    }
+  }
+
+  function openDeleteModal(id, name) {
+    pendingDeleteId = id
+    document.getElementById('delete-msg').innerHTML =
+      `Remove <strong style="color:var(--gold)">${esc(name)}</strong>'s RSVP?<br/>This cannot be undone.`
+    document.getElementById('delete-overlay').classList.add('open')
+  }
+  function closeDeleteModal() {
+    pendingDeleteId = null
+    document.getElementById('delete-overlay').classList.remove('open')
+  }
+
+  async function confirmDelete() {
+    if (!pendingDeleteId) return
+    const id = pendingDeleteId
+    closeDeleteModal()
+    try {
+      const res = await fetch(`${API_BASE}/rsvp/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${adminToken}` },
+        signal: AbortSignal.timeout(10000),
+      })
+      if (!res.ok) throw new Error(`Server error ${res.status}`)
+      allRsvps = allRsvps.filter(r => r.id !== id)
+      renderStats()
+      renderTable()
+    } catch (err) {
+      alert('Delete failed: ' + err.message)
+    }
+  }
+
+  function signOut() {
+    weddingId  = ''
+    adminToken = ''
+    allRsvps   = []
+    document.getElementById('main').style.display = 'none'
+    document.getElementById('sign-out-btn').style.display = 'none'
+    document.getElementById('auth-panel').style.display = 'block'
+    document.getElementById('input-token').value = ''
+    document.getElementById('auth-error').textContent = ''
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '—'
+    try {
+      return new Date(iso).toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      })
+    } catch { return iso }
+  }
+
+  function esc(str) {
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+  }
+
+  function loadDemo() {
+    weddingId  = 'sh'
+    adminToken = 'demo'
+    allRsvps   = [
+      { id:1, name:'Priya Sharma',  phone:'+91 98765 43210', email:'priya@example.com',  attending:true,  guests:'2', message:'So excited for your big day! Wishing you both a lifetime of happiness.',  submitted_at:'2026-05-08T10:23:00Z' },
+      { id:2, name:'Rahul Verma',   phone:'+91 91234 56789', email:'rahul@example.com',  attending:true,  guests:'4', message:'Congratulations! We will be there with the whole family.',                 submitted_at:'2026-05-08T14:45:00Z' },
+      { id:3, name:'Ananya Reddy',  phone:null,              email:'ananya@example.com', attending:false, guests:null, message:'So sorry we cannot make it — sending our love from Bangalore!',          submitted_at:'2026-05-09T09:11:00Z' },
+      { id:4, name:'Kiran Naidu',   phone:'+91 70000 11111', email:null,                 attending:true,  guests:'1', message:null,                                                                       submitted_at:'2026-05-09T16:02:00Z' },
+      { id:5, name:'Deepa Menon',   phone:'+91 80123 45678', email:'deepa@example.com',  attending:true,  guests:'3', message:'Cannot wait to celebrate with you both!',                                  submitted_at:'2026-05-09T18:30:00Z' },
+      { id:6, name:'Suresh Pillai', phone:null,              email:'suresh@example.com', attending:false, guests:null, message:'Regretfully cannot attend. Best wishes!',                                 submitted_at:'2026-05-10T08:00:00Z' },
+      { id:7, name:'Meena Iyer',    phone:'+91 99887 66554', email:null,                 attending:true,  guests:'2', message:'Blessings to the lovely couple!',                                         submitted_at:'2026-05-10T09:15:00Z' },
+    ]
+
+    document.getElementById('auth-panel').style.display = 'none'
+    document.getElementById('main').style.display = 'block'
+    document.getElementById('sign-out-btn').style.display = ''
+    document.getElementById('dashboard-title').childNodes[0].textContent = 'SH RSVPs'
+    document.getElementById('dashboard-subtitle').textContent = 'Demo mode — sample data'
+    document.getElementById('dashboard-subtitle').style.color = 'rgba(232,200,112,0.5)'
+
+    renderStats()
+    renderTable()
+  }
+</script>
+
+</body>
+</html>

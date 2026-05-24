@@ -1,0 +1,17 @@
+{
+  "name": "Brunda & Chenna Wedding",
+  "short_name": "S&H Wedding",
+  "description": "Wedding invitation for Brunda & Chenna — 24 June 2026, Kurnool",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060e09",
+  "theme_color": "#e8c870",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

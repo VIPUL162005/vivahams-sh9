@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Override Tailwind's `svg { fill: currentColor }` base rule —
+   all icons in this app are stroke-based with explicit fill="none" */
+svg {
+  fill: none;
+  overflow: visible;
+}
+
+/* ─── Theme tokens ─────────────────────────────────────────────────────────────
+   All values here are defaults. They are overridden at runtime by applyTheme()
+   in App.jsx from WEDDING_CONFIG.theme — so edit config.js, not this file.
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Base accent colours — deep burgundy from the cover roses */
+  --gold:  #0D5060;
+  --cream: #eef9fb;
+  --bg:    #cfe7ee;
+
+  /* Primary accent alpha variants (from theme.primaryRgb) */
+  --gold-04: rgba(13,80,96,0.04);
+  --gold-05: rgba(13,80,96,0.05);
+  --gold-06: rgba(13,80,96,0.06);
+  --gold-08: rgba(13,80,96,0.08);
+  --gold-10: rgba(13,80,96,0.10);
+  --gold-12: rgba(13,80,96,0.12);
+  --gold-15: rgba(13,80,96,0.15);
+  --gold-18: rgba(13,80,96,0.18);
+  --gold-20: rgba(13,80,96,0.20);
+  --gold-22: rgba(13,80,96,0.22);
+  --gold-25: rgba(13,80,96,0.25);
+  --gold-30: rgba(13,80,96,0.30);
+  --gold-35: rgba(13,80,96,0.35);
+  --gold-40: rgba(13,80,96,0.40);
+  --gold-45: rgba(13,80,96,0.45);
+  --gold-50: rgba(13,80,96,0.50);
+  --gold-55: rgba(13,80,96,0.55);
+  --gold-60: rgba(13,80,96,0.60);
+  --gold-65: rgba(13,80,96,0.65);
+  --gold-70: rgba(13,80,96,0.70);
+  --gold-75: rgba(13,80,96,0.75);
+  --gold-80: rgba(13,80,96,0.80);
+
+  /* Glow accent alpha variants (from theme.glowRgb) */
+  --glow-10: rgba(217,139,164,0.10);
+  --glow-20: rgba(217,139,164,0.20);
+  --glow-25: rgba(217,139,164,0.25);
+  --glow-30: rgba(217,139,164,0.30);
+  --glow-35: rgba(217,139,164,0.35);
+  --glow-45: rgba(217,139,164,0.45);
+  --glow-50: rgba(217,139,164,0.50);
+  --glow-55: rgba(217,139,164,0.55);
+  --glow-60: rgba(217,139,164,0.60);
+  --glow-75: rgba(217,139,164,0.75);
+
+  /* Cream alpha variants */
+  --cream-50: rgba(238,249,251,0.50);
+  --cream-65: rgba(238,249,251,0.65);
+
+  /* Background overlay variants (from theme.backgroundRgb) */
+  --bg-overlay: rgba(238,249,251,0.58);
+  --bg-deep:    rgba(238,249,251,0.96);
+
+  --lotus-pink: #d98ba4;
+  --lotus-pink-soft: rgba(217,139,164,0.18);
+  --lotus-leaf: #6f918a;
+  --lotus-water: rgba(205,232,239,0.82);
+  --lotus-paper: rgba(245,252,253,0.88);
+  --lotus-paper-strong: rgba(249,254,254,0.94);
+  --lotus-border: rgba(13,80,96,0.28);
+  --lotus-border-soft: rgba(13,80,96,0.16);
+  --lotus-shadow: 0 14px 34px rgba(13,80,96,0.16), inset 0 1px 0 rgba(255,255,255,0.65);
+  --lotus-card-bg:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(255,255,255,0.16) 3px,
+      rgba(255,255,255,0.16) 4px
+    ),
+    linear-gradient(160deg, var(--lotus-paper-strong) 0%, var(--lotus-water) 100%);
+  --lotus-chip-bg: rgba(238,249,251,0.62);
+
+  /* Semantic aliases — keep for backward compat */
+  --text-gold:      var(--gold);
+  --text-gold-dim:  var(--gold-65);
+  --text-cream:     rgba(13,80,96,0.76);
+  --text-cream-dim: rgba(13,80,96,0.55);
+  --text-white:     #ffffff;
+  --text-white-dim: rgba(255,255,255,0.6);
+
+  /* Font families */
+  --font-display: "Cinzel Decorative", serif;
+  --font-heading: Cinzel, serif;
+  --font-body:    "Cormorant Garamond", serif;
+  --font-serif:   Georgia, serif;
+
+  /* ─── Fluid type scale ─────────────────────────────────────────────────────
+     clamp(mobile-min, fluid, desktop-max) — readable on every screen.
+     Never go below 12px on mobile. Apple HIG recommends ≥17px for body copy.
+     ─────────────────────────────────────────────────────────────────────── */
+  --type-overline: clamp(10px, 2.5vw, 12px);   /* badge labels, uppercase micro */
+  --type-caption:  clamp(12px, 3vw, 13px);      /* secondary meta text */
+  --type-body:     clamp(14px, 3.8vw, 16px);    /* body / descriptions */
+  --type-subhead:  clamp(16px, 4.2vw, 19px);    /* card sub-headings */
+  --type-title:    clamp(20px, 5.5vw, 26px);    /* event / section titles */
+  --type-display:  clamp(30px, 7vw, 44px);      /* hero names / dates */
+
+  /* ─── Layout ──────────────────────────────────────────────────────────────
+     Consistent content widths — use these instead of hard-coded 82vw.
+     ─────────────────────────────────────────────────────────────────────── */
+  --content-w:      min(92vw, 600px);    /* single-column content */
+  --content-w-wide: min(94vw, 860px);   /* two-column / wide layouts */
+  --section-pt:     clamp(72px, 10vw, 108px);
+  --section-px:     clamp(16px, 5vw, 40px);
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  background: var(--bg);
+  /* Apple-style: smooth inertia scrolling on iOS */
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  /* Prevent text from being too small on iOS */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Improve tap responsiveness — removes 300ms delay on mobile */
+a, button, [role="button"] {
+  touch-action: manipulation;
+}
+
+/* Minimum touch target size (Apple HIG: 44×44pt) */
+button, a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+#root {
+  width: 100%;
+}
+
+@keyframes chevronBounce {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-6px); }
+}
+.chevron-bounce {
+  animation: chevronBounce 1.8s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

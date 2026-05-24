@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vivahams — Wedding Details Form</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--gold:#c9a84c;--bg:#0e0a04;--surface:#1a140a;--border:#3a2e1a;--text:#ffffff;--dim:#9a8a6a;--radius:8px;color-scheme:dark}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;min-height:100vh;padding:0 0 60px}
+
+  header{background:linear-gradient(135deg,#1a140a,#0e0a04);border-bottom:1px solid var(--border);padding:32px 24px;text-align:center}
+  header h1{font-size:clamp(20px,4vw,32px);color:var(--gold);letter-spacing:0.12em;margin-bottom:6px}
+  header p{color:var(--dim);font-size:14px;letter-spacing:0.06em}
+
+  .container{max-width:820px;margin:0 auto;padding:0 20px}
+
+  .progress{display:flex;justify-content:center;gap:0;margin:32px auto 0;max-width:600px;padding:0 20px}
+  .step-dot{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;cursor:pointer}
+  .step-dot:not(:last-child)::after{content:'';position:absolute;top:14px;left:50%;width:100%;height:1px;background:var(--border);z-index:0}
+  .step-dot.active::after,.step-dot.done::after{background:var(--gold)}
+  .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;position:relative;z-index:1;transition:all 0.2s;color:var(--dim)}
+  .step-dot.active .dot{border-color:var(--gold);background:var(--gold);color:#0e0a04}
+  .step-dot.done .dot{border-color:var(--gold);background:var(--gold);color:#0e0a04}
+  .step-label{font-size:10px;color:var(--dim);margin-top:6px;letter-spacing:0.06em;text-align:center;white-space:nowrap}
+  .step-dot.active .step-label{color:var(--gold)}
+
+  .section{display:none;margin-top:32px}
+  .section.active{display:block}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px 24px;margin-bottom:20px}
+  .card h2{color:var(--gold);font-size:13px;letter-spacing:0.2em;text-transform:uppercase;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid.col3{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:560px){.grid,.grid.col3{grid-template-columns:1fr}}
+
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1/-1}
+  label{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim)}
+  label span.req{color:var(--gold)}
+  input,textarea,select{background:#0e0a04;border:1px solid var(--border);border-radius:var(--radius);color:#ffffff;font-size:14px;padding:10px 12px;width:100%;outline:none;transition:border-color 0.2s;font-family:inherit;color-scheme:dark}
+  input[type="date"]{color-scheme:dark}
+  input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+  input::placeholder,textarea::placeholder{color:#4a3e2a}
+  textarea{resize:vertical;min-height:70px}
+  select option{background:#1a140a}
+
+  .hint{font-size:11px;color:var(--dim);margin-top:3px}
+
+  .event-block{background:#0e0a04;border:1px solid var(--border);border-radius:8px;padding:18px;margin-bottom:12px;position:relative}
+  .event-block h3{font-size:11px;letter-spacing:0.12em;color:var(--gold);text-transform:uppercase;margin-bottom:14px}
+  .remove-btn{position:absolute;top:14px;right:14px;background:none;border:1px solid #4a3e2a;color:#6a5a4a;border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer}
+  .remove-btn:hover{border-color:#c05050;color:#c05050}
+
+  .add-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px dashed var(--border);color:var(--dim);border-radius:8px;padding:9px 16px;font-size:12px;cursor:pointer;width:100%;justify-content:center;margin-top:4px;transition:all 0.2s}
+  .add-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+  .nav{display:flex;justify-content:space-between;margin-top:28px;gap:12px}
+  .btn{border:none;border-radius:8px;padding:12px 28px;font-size:13px;font-weight:600;letter-spacing:0.08em;cursor:pointer;transition:all 0.2s}
+  .btn-back{background:#1a140a;border:1px solid var(--border);color:var(--dim)}
+  .btn-back:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-next{background:var(--gold);color:#0e0a04}
+  .btn-next:hover{background:#d4a840}
+  .btn-generate{background:var(--gold);color:#0e0a04;font-size:14px;padding:14px 36px;border-radius:8px;border:none;cursor:pointer;letter-spacing:0.1em;font-weight:700}
+  .btn-generate:hover{background:#d4a840}
+  .btn-copy{background:#1a140a;border:1px solid var(--gold);color:var(--gold);padding:10px 24px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:0.08em}
+  .btn-copy:hover{background:var(--gold);color:#0e0a04}
+
+  #output-area{display:none;margin-top:32px}
+  #output-area .card h2{display:flex;justify-content:space-between;align-items:center}
+  pre{background:#050300;border:1px solid var(--border);border-radius:8px;padding:20px;overflow-x:auto;font-size:12px;line-height:1.7;color:#c8b878;white-space:pre;max-height:480px;overflow-y:auto}
+
+  .copy-success{color:#5c9;font-size:12px;margin-left:12px;display:none}
+  .step-done-msg{text-align:center;padding:20px;color:var(--dim);font-size:13px}
+
+  .tag{display:inline-block;background:#1a2a1a;border:1px solid #2a4a2a;color:#5c9;border-radius:4px;font-size:10px;padding:2px 7px;letter-spacing:0.06em;margin-left:8px;vertical-align:middle}
+  .section-title-row{display:flex;align-items:center;gap:10px;margin-bottom:24px}
+  .section-title-row h1{font-size:18px;color:var(--gold)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>✦ VIVAHAMS</h1>
+  <p>Wedding Details Intake Form — fill this out and send to your coordinator</p>
+</header>
+
+<div class="container">
+
+  <!-- Progress Steps -->
+  <div class="progress" id="progress">
+    <div class="step-dot active" data-step="1" onclick="goStep(1)"><div class="dot">1</div><div class="step-label">Couple</div></div>
+    <div class="step-dot" data-step="2" onclick="goStep(2)"><div class="dot">2</div><div class="step-label">Date & Venue</div></div>
+    <div class="step-dot" data-step="3" onclick="goStep(3)"><div class="dot">3</div><div class="step-label">Events</div></div>
+    <div class="step-dot" data-step="4" onclick="goStep(4)"><div class="dot">4</div><div class="step-label">Our Story</div></div>
+    <div class="step-dot" data-step="5" onclick="goStep(5)"><div class="dot">5</div><div class="step-label">Extras</div></div>
+    <div class="step-dot" data-step="6" onclick="goStep(6)"><div class="dot">6</div><div class="step-label">Generate</div></div>
+  </div>
+
+  <!-- ── STEP 1: Couple ──────────────────────────────── -->
+  <div class="section active" id="step-1">
+    <div class="card">
+      <h2>Couple Details</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Bride's Full Name <span class="req">*</span></label>
+          <input id="bride" type="text" placeholder="e.g. Brunda" oninput="this.value=this.value.toUpperCase()"/>
+        </div>
+        <div class="field">
+          <label>Groom's Full Name <span class="req">*</span></label>
+          <input id="groom" type="text" placeholder="e.g. Chenna" oninput="this.value=this.value.toUpperCase()"/>
+        </div>
+        <div class="field">
+          <label>Bride's Instagram <span class="hint">(optional)</span></label>
+          <input id="instagram" type="text" placeholder="@handle"/>
+        </div>
+        <div class="field">
+          <label>Contact Email</label>
+          <input id="email" type="email" placeholder="hello@example.com"/>
+        </div>
+        <div class="field">
+          <label>Primary Phone <span class="req">*</span></label>
+          <input id="phone1" type="tel" placeholder="+91 98765 43210"/>
+        </div>
+        <div class="field">
+          <label>Secondary Phone</label>
+          <input id="phone2" type="tel" placeholder="+91 91234 56789"/>
+        </div>
+      </div>
+    </div>
+    <div class="nav"><div></div><button class="btn btn-next" onclick="nextStep(1)">Next →</button></div>
+  </div>
+
+  <!-- ── STEP 2: Date & Venue ────────────────────────── -->
+  <div class="section" id="step-2">
+    <div class="card">
+      <h2>Wedding Date & Main Venue</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Wedding Date <span class="req">*</span></label>
+          <input id="weddingDate" type="date"/>
+        </div>
+        <div class="field">
+          <label>Ceremony Start Time <span class="req">*</span></label>
+          <input id="weddingTime" type="text" placeholder="6:00 PM Onwards"/>
+        </div>
+        <div class="field full">
+          <label>Main Venue Name <span class="req">*</span></label>
+          <input id="venue" type="text" placeholder="e.g. Pushpa Raj Function Hall"/>
+        </div>
+        <div class="field full">
+          <label>City, State, Country <span class="req">*</span></label>
+          <input id="location" type="text" placeholder="e.g. Kurnool, Andhra Pradesh, India"/>
+        </div>
+        <div class="field">
+          <label>RSVP Deadline</label>
+          <input id="rsvpDeadline" type="date"/>
+          <div class="hint">Leave blank for no deadline</div>
+        </div>
+        <div class="field">
+          <label>Dress Code</label>
+          <input id="dressCode" type="text" placeholder="e.g. Cocktail / Festive / Traditional"/>
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn btn-back" onclick="prevStep(2)">← Back</button>
+      <button class="btn btn-next" onclick="nextStep(2)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: Events ─────────────────────────────── -->
+  <div class="section" id="step-3">
+    <div class="card">
+      <h2>Ceremonies / Events Timeline</h2>
+      <div id="events-list"></div>
+      <button class="add-btn" onclick="addEvent()">+ Add Ceremony</button>
+    </div>
+
+    <div class="card">
+      <h2>Venue Section (Map Cards)</h2>
+      <p class="hint" style="margin-bottom:16px">These are the grouped venue cards shown on the Venue page with a map button.</p>
+      <div id="venue-events-list"></div>
+      <button class="add-btn" onclick="addVenueEvent()">+ Add Venue Card</button>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-back" onclick="prevStep(3)">← Back</button>
+      <button class="btn btn-next" onclick="nextStep(3)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 4: Our Story ──────────────────────────── -->
+  <div class="section" id="step-4">
+    <div class="card">
+      <h2>Our Story Section</h2>
+      <div class="grid">
+        <div class="field full">
+          <label>Opening Quote (top of section)</label>
+          <input id="quote1" type="text" placeholder="e.g. "Every wedding is beautiful, but ours is my favorite...""/>
+        </div>
+        <div class="field full">
+          <label>Invitation Quote (below couple photo)</label>
+          <textarea id="quote2" placeholder="e.g. "Two souls, one heart — we joyfully request the honour of your presence...""></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Story Timeline</h2>
+      <div id="timeline-list"></div>
+      <button class="add-btn" onclick="addTimeline()">+ Add Timeline Entry</button>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-back" onclick="prevStep(4)">← Back</button>
+      <button class="btn btn-next" onclick="nextStep(4)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 5: Extras ─────────────────────────────── -->
+  <div class="section" id="step-5">
+    <div class="card">
+      <h2>Live Stream</h2>
+      <div class="grid">
+        <div class="field full">
+          <label>YouTube / Stream URL</label>
+          <input id="liveStreamUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."/>
+          <div class="hint">Leave blank if no live stream</div>
+        </div>
+        <div class="field">
+          <label>Stream Start Time</label>
+          <input id="liveStreamStart" type="text" placeholder="e.g. 9:30 AM IST"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Gallery Captions</h2>
+      <p class="hint" style="margin-bottom:16px">Photos are named g1.webp → g6.webp. Provide a short caption for each.</p>
+      <div class="grid col3">
+        <div class="field"><label>g1.webp caption</label><input id="g1alt" type="text" placeholder="Chenna &amp; Brunda"/></div>
+        <div class="field"><label>g2.webp caption</label><input id="g2alt" type="text" placeholder="Together"/></div>
+        <div class="field"><label>g3.webp caption</label><input id="g3alt" type="text" placeholder="A Moment Together"/></div>
+        <div class="field"><label>g4.webp caption</label><input id="g4alt" type="text" placeholder="Portrait"/></div>
+        <div class="field"><label>g5.webp caption</label><input id="g5alt" type="text" placeholder="Forever"/></div>
+        <div class="field"><label>g6.webp caption</label><input id="g6alt" type="text" placeholder="Our Story"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Section Subtitles <span class="tag">optional</span></h2>
+      <div class="grid">
+        <div class="field"><label>Venue Section Subtitle</label><input id="venueSubtitle" type="text" placeholder="Where the Celebrations Unfold"/></div>
+        <div class="field"><label>Countdown Subtitle</label><input id="countdownSubtitle" type="text" placeholder='Until We Say "I Do"'/></div>
+        <div class="field full"><label>Countdown Quote</label><input id="countdownQuote" type="text" placeholder='"Every second brings us closer..."'/></div>
+        <div class="field full"><label>Share Section Verse</label><input id="shareVerse" type="text" placeholder='"The more, the merrier..."'/></div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-back" onclick="prevStep(5)">← Back</button>
+      <button class="btn btn-next" onclick="nextStep(5)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 6: Generate ───────────────────────────── -->
+  <div class="section" id="step-6">
+    <div class="card" style="text-align:center;padding:36px 24px">
+      <h2 style="justify-content:center">Ready to Generate</h2>
+      <p style="color:var(--dim);margin:16px 0 28px;font-size:14px;line-height:1.8">
+        Review your entries, then click <strong style="color:var(--gold)">Generate config.js</strong>.<br/>
+        Copy the output and send it to your Vivahams coordinator.
+      </p>
+      <button class="btn-generate" onclick="generate()">✦ Generate config.js</button>
+    </div>
+    <div class="nav">
+      <button class="btn btn-back" onclick="prevStep(6)">← Back</button>
+      <div></div>
+    </div>
+  </div>
+
+  <!-- ── OUTPUT ─────────────────────────────────────── -->
+  <div id="output-area">
+    <div class="card">
+      <h2>
+        Your config.js
+        <span>
+          <button class="btn-copy" onclick="copyOutput()">Copy All</button>
+          <span class="copy-success" id="copy-msg">✓ Copied!</span>
+        </span>
+      </h2>
+      <pre id="output-pre"></pre>
+    </div>
+    <div style="text-align:center;margin-top:8px;color:var(--dim);font-size:12px">
+      Send this entire block to your Vivahams coordinator via WhatsApp or email.
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+let currentStep = 1;
+const TOTAL = 6;
+
+// ── Helpers ──────────────────────────────────────────
+function v(id){ return (document.getElementById(id)||{}).value?.trim()||'' }
+function esc(s){ return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'") }
+function q(s){ return s ? `'${esc(s)}'` : "''" }
+function dq(s){ return s ? `"${s.replace(/"/g,'\\"')}"` : '""' }
+
+function goStep(n){
+  if(n < 1 || n > TOTAL) return;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('step-'+n).classList.add('active');
+  document.querySelectorAll('.step-dot').forEach(d=>{
+    const sn = parseInt(d.dataset.step);
+    d.classList.toggle('active', sn===n);
+    d.classList.toggle('done', sn<n);
+  });
+  currentStep = n;
+  if(n < TOTAL) document.getElementById('output-area').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function nextStep(n){ goStep(n+1) }
+function prevStep(n){ goStep(n-1) }
+
+// ── Events ───────────────────────────────────────────
+let eventCount = 0;
+function addEvent(data={}){
+  const i = ++eventCount;
+  const d = data;
+  const html = `<div class="event-block" id="ev-${i}">
+    <h3>Ceremony ${i} <button class="remove-btn" onclick="removeEl('ev-${i}')">Remove</button></h3>
+    <div class="grid col3">
+      <div class="field"><label>Name *</label><input id="ev-name-${i}" type="text" value="${d.name||''}" placeholder="e.g. Muhurtham"/></div>
+      <div class="field"><label>Date *</label><input id="ev-date-${i}" type="date" value="${d.date||''}"/></div>
+      <div class="field"><label>Time *</label><input id="ev-time-${i}" type="text" value="${d.time||''}" placeholder="9:30 AM – 1:00 PM"/></div>
+      <div class="field"><label>Venue</label><input id="ev-venue-${i}" type="text" value="${d.venue||''}" placeholder="Hall / Residence name"/></div>
+      <div class="field col3"><label>Description</label></div>
+      <div class="field full"><textarea id="ev-desc-${i}" rows="2" placeholder="Brief description of this ceremony">${d.desc||''}</textarea></div>
+    </div>
+  </div>`;
+  document.getElementById('events-list').insertAdjacentHTML('beforeend', html);
+}
+
+let venueEventCount = 0;
+function addVenueEvent(data={}){
+  const i = ++venueEventCount;
+  const d = data;
+  const html = `<div class="event-block" id="ve-${i}">
+    <h3>Venue Card ${i} <button class="remove-btn" onclick="removeEl('ve-${i}')">Remove</button></h3>
+    <div class="grid">
+      <div class="field"><label>Event Name *</label><input id="ve-name-${i}" type="text" value="${d.name||''}" placeholder="e.g. Muhurtham"/></div>
+      <div class="field"><label>Date *</label><input id="ve-date-${i}" type="date" value="${d.date||''}"/></div>
+      <div class="field"><label>Time</label><input id="ve-time-${i}" type="text" value="${d.time||''}" placeholder="9:30 AM – 1:00 PM"/></div>
+      <div class="field"><label>Venue Name</label><input id="ve-venue-${i}" type="text" value="${d.venue||''}" placeholder="Hall name"/></div>
+      <div class="field full"><label>Location / City</label><input id="ve-loc-${i}" type="text" value="${d.loc||''}" placeholder="City"/></div>
+    </div>
+  </div>`;
+  document.getElementById('venue-events-list').insertAdjacentHTML('beforeend', html);
+}
+
+let timelineCount = 0;
+function addTimeline(data={}){
+  const i = ++timelineCount;
+  const d = data;
+  const html = `<div class="event-block" id="tl-${i}">
+    <h3>Chapter ${i} <button class="remove-btn" onclick="removeEl('tl-${i}')">Remove</button></h3>
+    <div class="grid">
+      <div class="field"><label>Year / Period *</label><input id="tl-date-${i}" type="text" value="${d.date||''}" placeholder="e.g. 2024 or June 2026"/></div>
+      <div class="field"><label>Heading *</label><input id="tl-heading-${i}" type="text" value="${d.heading||''}" placeholder="e.g. How It Began"/></div>
+      <div class="field"><label>Subtitle</label><input id="tl-sub-${i}" type="text" value="${d.sub||''}" placeholder="e.g. A Chance Meeting"/></div>
+      <div class="field"><label>Side</label>
+        <select id="tl-align-${i}"><option value="left" ${d.align==='left'?'selected':''}>Left</option><option value="right" ${d.align==='right'?'selected':''}>Right</option></select>
+      </div>
+      <div class="field full"><label>Story Text *</label><textarea id="tl-body-${i}" rows="3" placeholder="Write 2-3 sentences about this chapter...">${d.body||''}</textarea></div>
+    </div>
+  </div>`;
+  document.getElementById('timeline-list').insertAdjacentHTML('beforeend', html);
+}
+
+function removeEl(id){ document.getElementById(id)?.remove() }
+
+// ── Date helpers ─────────────────────────────────────
+function parseDateInput(val){
+  if(!val) return {day:'',month:'',monthFull:'',monthShort:'',year:'',iso:'',dayOfWeek:'',rsvpStr:''};
+  const d = new Date(val+'T00:00:00');
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const shorts = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  return {
+    day: String(d.getDate()),
+    monthFull: months[d.getMonth()],
+    monthShort: shorts[d.getMonth()],
+    year: String(d.getFullYear()),
+    dayOfWeek: days[d.getDay()],
+    iso: `${val}T18:00:00`,
+  };
+}
+function fmtDate(val){
+  if(!val) return '';
+  const {monthFull,day,year} = parseDateInput(val);
+  return `${monthFull} ${day}, ${year}`;
+}
+
+// ── Generate ─────────────────────────────────────────
+function generate(){
+  const bride  = v('bride')  || 'BRIDE';
+  const groom  = v('groom')  || 'GROOM';
+  const wd     = parseDateInput(v('weddingDate'));
+  const rsvpD  = v('rsvpDeadline') ? fmtDate(v('rsvpDeadline')) : `${wd.monthFull} 1, ${wd.year}`;
+
+  // Gallery alts
+  const galts = ['g1alt','g2alt','g3alt','g4alt','g5alt','g6alt'].map(id=>{
+    return v(id) || ['Chenna & Brunda','Together','A Moment Together','Portrait','Forever','Our Story'][parseInt(id[1])-1];
+  });
+  const spanMap = ['wide','tall','normal','normal','wide','tall'];
+  const galleryLines = galts.map((alt,i)=>
+    `    { src: '/assets/g${i+1}.webp', alt: ${q(alt)}, span: '${spanMap[i]}' },`
+  ).join('\n');
+
+  // Events
+  const evIds = [...document.querySelectorAll('[id^="ev-name-"]')].map(el=>el.id.replace('ev-name-',''));
+  const eventLines = evIds.map(i=>{
+    const name = v(`ev-name-${i}`);
+    const date = fmtDate(v(`ev-date-${i}`));
+    const time = v(`ev-time-${i}`);
+    const venue = v(`ev-venue-${i}`);
+    const desc = v(`ev-desc-${i}`);
+    return `    { date: ${q(date)}, name: ${q(name)}, time: ${q(time)}, venue: ${q(venue)}, description: ${q(desc)}, image: '/assets/${name.toLowerCase().replace(/\s+/g,'')}.png', alt: ${q(name+' Ceremony')} },`;
+  }).join('\n');
+
+  // Venue events
+  const veIds = [...document.querySelectorAll('[id^="ve-name-"]')].map(el=>el.id.replace('ve-name-',''));
+  const venueEventLines = veIds.map(i=>{
+    const name = v(`ve-name-${i}`);
+    const date = fmtDate(v(`ve-date-${i}`));
+    const time = v(`ve-time-${i}`);
+    const venue = v(`ve-venue-${i}`);
+    const loc = v(`ve-loc-${i}`);
+    return `    { name: ${q(name)}, date: ${q(date)}, time: ${q(time)}, venue: ${q(venue)}, location: ${q(loc)} },`;
+  }).join('\n');
+
+  // Timeline
+  const tlIds = [...document.querySelectorAll('[id^="tl-date-"]')].map(el=>el.id.replace('tl-date-',''));
+  const timelineLines = tlIds.map(i=>{
+    const date    = v(`tl-date-${i}`);
+    const heading = v(`tl-heading-${i}`);
+    const sub     = v(`tl-sub-${i}`);
+    const body    = v(`tl-body-${i}`);
+    const align   = document.getElementById(`tl-align-${i}`)?.value||'left';
+    return `      {\n        date: ${q(date)}, heading: ${q(heading)}, sub: ${q(sub)},\n        body: ${q(body)},\n        align: '${align}',\n      },`;
+  }).join('\n');
+
+  const liveUrl   = v('liveStreamUrl') || 'https://www.youtube.com/watch?v=PLACEHOLDER';
+  const liveStart = v('liveStreamStart') || '9:30 AM IST';
+
+  const output = `export const WEDDING_CONFIG = {
+  groom:        ${q(groom)},
+  bride:        ${q(bride)},
+  dateDay:      ${q(wd.day)},
+  dateMonth:    ${q(wd.monthShort)},
+  dateYear:     ${q(wd.year)},
+  dateISO:      ${q(wd.iso)},
+  day:          ${q(wd.dayOfWeek)},
+  time:         ${q(v('weddingTime') || '6:00 PM Onwards')},
+  venue:        ${q(v('venue'))},
+  location:     ${q(v('location'))},
+  rsvpDeadline: ${q(rsvpD)},
+  contact: {
+    phone1:    ${q(v('phone1'))},
+    phone2:    ${q(v('phone2'))},
+    email:     ${q(v('email'))},
+    instagram: ${q(v('instagram'))},
+  },
+  dressCode:       ${q(v('dressCode') || 'Cocktail / Festive')},
+  liveStreamUrl:   ${q(liveUrl)},
+  liveStreamStart: ${q(liveStart)},
+  dateMonthFull:   ${q(wd.monthFull)},
+
+  // ── Gallery ─────────────────────────────────────────
+  galleryPhotos: [
+${galleryLines}
+  ],
+
+  // ── Events Timeline ──────────────────────────────────
+  events: [
+${eventLines || "    // Add ceremonies in Step 3"}
+  ],
+
+  // ── Section copy ─────────────────────────────────────
+  venueSubtitle:     ${q(v('venueSubtitle') || 'Where the Celebrations Unfold')},
+  countdownSubtitle: ${q(v('countdownSubtitle') || 'Until We Say "I Do"')},
+  countdownQuote:    ${q(v('countdownQuote') || '"Every second brings us closer to the most beautiful day of our lives."')},
+  countdownArrived:  'The Day Has Arrived',
+  shareSubtitle:     'Spread the Joy',
+  shareInvitedLabel: "You're Invited",
+  shareMoreOptions:  'More Options',
+  shareVerse:        ${q(v('shareVerse') || '"The more, the merrier — share the joy with those you love."')},
+  liveStreamSubtitle:   "Can't make it in person? Watch the celebration live from wherever you are.",
+  liveStreamQuote:      '"Distance is just a number when love brings us together"',
+  liveStreamWatchLabel: 'Watch Live',
+  liveStreamComingSoon: 'Stream Link Coming Soon',
+  liveStreamCopyLabel:  'Copy Stream Link',
+  liveStreamCopied:     'Link Copied',
+  liveStreamFooterNote: 'The live stream link will be shared here 30 minutes before the ceremony begins.',
+
+  // ── Venue section map cards ───────────────────────────
+  venueEvents: [
+${venueEventLines || "    // Add venue cards in Step 3"}
+  ],
+
+  // ── Our Story ─────────────────────────────────────────
+  ourStory: {
+    coupleImage: '/assets/couple_os.png',
+    quote1: ${q(v('quote1') || '\u201cEvery wedding is beautiful, but ours is my favorite...\u201d')},
+    quote2: ${q(v('quote2') || '\u201cTwo souls, one heart \u2014 we joyfully request the honour of your presence as we begin this beautiful journey together\u201d')},
+    timeline: [
+${timelineLines || "      // Add timeline entries in Step 4"}
+    ],
+  },
+
+  // ── Theme (leave as-is unless coordinator changes) ────
+  theme: {
+    primaryText:   '#e8c870',
+    primaryRgb:    '212, 168, 50',
+    glowRgb:       '232, 200, 112',
+    cream:         '#f5ead8',
+    creamRgb:      '245, 234, 216',
+    background:    '#060e09',
+    backgroundRgb: '6, 14, 9',
+    fonts: {
+      display: '"Cinzel Decorative", serif',
+      heading: 'Cinzel, serif',
+      body:    '"Cormorant Garamond", serif',
+      serif:   'Georgia, serif',
+    },
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&display=swap',
+  },
+}`;
+
+  document.getElementById('output-pre').textContent = output;
+  document.getElementById('output-area').style.display = 'block';
+  document.getElementById('output-area').scrollIntoView({behavior:'smooth'});
+}
+
+function copyOutput(){
+  const text = document.getElementById('output-pre').textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    const msg = document.getElementById('copy-msg');
+    msg.style.display='inline';
+    setTimeout(()=>msg.style.display='none',2500);
+  });
+}
+
+// ── Seed defaults so the form isn't empty ────────────
+window.addEventListener('DOMContentLoaded', ()=>{
+  // Seed 3 default events
+  addEvent({ name:'Mehandi',    time:'9:00 AM onwards',    venue:"Bride's Residence" });
+  addEvent({ name:'Muhurtham',  time:'9:30 AM – 1:00 PM',  venue:'Main Hall'         });
+  addEvent({ name:'Reception',  time:'6:00 PM Onwards',    venue:'Main Hall'         });
+
+  // Seed 2 venue cards
+  addVenueEvent({ name:'Mehandi & Haldi', time:'9:00 AM onwards',    venue:"Bride's Residence", loc:'Hometown' });
+  addVenueEvent({ name:'Wedding Day',     time:'9:30 AM – 1:00 PM',  venue:'Main Hall',         loc:'City'    });
+
+  // Seed 3 timeline entries
+  addTimeline({ date:'2024',      heading:'How It Began',    sub:'A Chance Meeting',    align:'left',  body:'Fate brought two hearts together in the most unexpected of ways.' });
+  addTimeline({ date:'2025',      heading:'Family Blessings', sub:'Two Families, One Dream', align:'right', body:'With warm blessings from elders, the engagement sealed a beautiful promise.' });
+  addTimeline({ date:'June 2026', heading:'The Wedding',      sub:'Forever Begins',      align:'left',  body:'Surrounded by family and friends, they will take their sacred vows and begin a lifelong journey of love.' });
+});
+</script>
+</body>
+</html>

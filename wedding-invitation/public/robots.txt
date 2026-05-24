@@ -1,0 +1,5 @@
+# Private wedding invitation — no indexing
+User-agent: *
+Disallow: /
+
+Sitemap: https://sh4.vivahams.com/sitemap.xml
